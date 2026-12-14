@@ -81,6 +81,42 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
   const crossRoad = new THREE.Mesh(new THREE.PlaneGeometry(110, 8), roadMat);
   crossRoad.rotation.x = -Math.PI / 2; crossRoad.position.set(0, 0.035, -16); scene.add(crossRoad);
 
+  // First enterable shelter: a small abandoned apartment shell beside the starting road.
+  const shelter = new THREE.Group();
+  shelter.position.set(0, 0, 5);
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x77766b, roughness: 1 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x514b40, roughness: 1 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x171b18, roughness: 1 });
+  const makePart = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(geo, mat); mesh.position.set(x,y,z); shelter.add(mesh); return mesh;
+  };
+  makePart(new THREE.BoxGeometry(8,0.25,8), floorMat, 0,0.125,0);
+  makePart(new THREE.BoxGeometry(8,3,0.25), wallMat, 0,1.5,-4);
+  makePart(new THREE.BoxGeometry(0.25,3,8), wallMat, -4,1.5,0);
+  makePart(new THREE.BoxGeometry(0.25,3,8), wallMat, 4,1.5,0);
+  makePart(new THREE.BoxGeometry(3,3,0.25), wallMat, -2.5,1.5,4);
+  makePart(new THREE.BoxGeometry(3,3,0.25), wallMat, 2.5,1.5,4);
+  const door = makePart(new THREE.BoxGeometry(2,2.5,0.18), darkMat, 0,1.25,3.92);
+  makePart(new THREE.BoxGeometry(8,0.2,8), new THREE.MeshStandardMaterial({ color: 0x4b5148 }), 0,3.05,0);
+  // Basic furnishing. Their visibility/state is saved locally in the browser.
+  const furniture = new THREE.Group(); shelter.add(furniture);
+  const bed = new THREE.Group();
+  const bedBase = new THREE.Mesh(new THREE.BoxGeometry(1.3,0.35,2.3), new THREE.MeshStandardMaterial({ color: 0x493b31 }));
+  bedBase.position.y=0.25; bed.add(bedBase);
+  const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.25,0.22,2.2), new THREE.MeshStandardMaterial({ color: 0x8c8a78 }));
+  mattress.position.y=0.52; bed.add(mattress); bed.position.set(-2,0,-1.7); furniture.add(bed);
+  const table = new THREE.Mesh(new THREE.BoxGeometry(1.3,0.9,0.8), new THREE.MeshStandardMaterial({ color: 0x594632 }));
+  table.position.set(2,0.55,-2); furniture.add(table);
+  const storage = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.8,0.8), new THREE.MeshStandardMaterial({ color: 0x3e493e }));
+  storage.position.set(2,0.4,1.5); furniture.add(storage);
+  scene.add(shelter);
+  const savedShelter = (() => { try { return JSON.parse(localStorage.getItem('ctu-shelter-v1') || '{}'); } catch { return {}; } })();
+  if (savedShelter.bedMoved) bed.position.set(-1,0,-1);
+  if (savedShelter.storageMoved) storage.position.set(1.5,0.4,1.2);
+  let insideShelter = false;
+  const shelterLabel = container.querySelector<HTMLDivElement>('#shelter-label');
+  const setShelterLabel = (text: string) => { if (shelterLabel) shelterLabel.textContent = text; };
+
   const markers: THREE.Mesh[] = [];
   places.forEach((place, index) => {
     const marker = new THREE.Mesh(new THREE.OctahedronGeometry(1.15), new THREE.MeshStandardMaterial({
@@ -180,6 +216,20 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
   document.addEventListener('keyup', event => keys.delete(event.code));
 
   function inspectNearest() {
+    if (insideShelter) {
+      const data = { ...savedShelter, visits: (savedShelter.visits || 0) + 1 };
+      localStorage.setItem('ctu-shelter-v1', JSON.stringify(data));
+      setShelterLabel('SHELTER SAVED · E TO LEAVE');
+      return;
+    }
+    const doorPoint = new THREE.Vector3(0,0,9);
+    if (camera.position.distanceTo(doorPoint) < 6) {
+      insideShelter = true;
+      camera.position.set(0,1.65,7.2);
+      yaw = 0; pitch = 0;
+      setShelterLabel('SAFEHOUSE · E TO SAVE / LEAVE');
+      return;
+    }
     const nearest = places.map(place => ({ place, distance: camera.position.distanceTo(place.position) })).sort((a,b) => a.distance - b.distance)[0];
     if (nearest && nearest.distance < 24) callbacks.onInspect(nearest.place);
   }
@@ -206,7 +256,15 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
         direction.addScaledVector(right, moveX);
       }
       if (direction.lengthSq()) camera.position.add(direction.normalize().multiplyScalar(speed * delta));
-      camera.position.y = 2.2;
+      if (insideShelter) {
+        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3.2, 3.2);
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3.2, 3.2);
+        camera.position.y = 1.65;
+      } else {
+        camera.position.y = 2.2;
+      }
+      const nearDoor = !insideShelter && camera.position.distanceTo(new THREE.Vector3(0,0,9)) < 6;
+      setShelterLabel(insideShelter ? 'SAFEHOUSE · E TO SAVE / LEAVE' : nearDoor ? 'ABANDONED APARTMENT · PRESS E TO ENTER' : 'EXPLORE THE ZONE');
       const nearest = places.map(place => ({ place, distance: camera.position.distanceTo(place.position) })).sort((a,b) => a.distance - b.distance)[0];
       if (nearest) callbacks.onSectorChange(nearest.place.name, nearest.place.coords);
     }
