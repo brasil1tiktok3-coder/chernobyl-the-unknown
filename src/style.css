@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Rajdhani:wght@400;500;600;700&display=swap');
+:root { font-family: 'IBM Plex Mono', monospace; color: #e3e8df; background: #080d0c; font-synthesis: none; }
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body, button { font-family: 'IBM Plex Mono', monospace; }
+.shell { width: 100%; height: 100%; padding: 12px; }
+.viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #657166; border: 1px solid #536057; }
+.world-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.topbar { position: absolute; z-index: 3; inset: 0 0 auto; height: 76px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg,#050a09e8,#050a0900); pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark { width: 38px; height: 38px; border: 1px solid #9aab91; display: grid; place-items: center; color: #c4d2b5; font-weight: 700; }
+.brand b { display: block; font: 700 19px Rajdhani,sans-serif; letter-spacing: 2px; }
+.brand small { display: block; color: #98a496; font-size: 8px; letter-spacing: 1.4px; margin-top: 2px; }
+.signal { color: #c2cbbd; font-size: 9px; letter-spacing: 1.5px; }
+.signal i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #a4c18b; margin-right: 8px; }
+.signal span { padding-left: 12px; color: #a3ad9d; }
+.location,.objective { position: absolute; z-index: 3; background: #080e0cc4; border: 1px solid #b7c7ad40; padding: 12px 16px; backdrop-filter: blur(8px); }
+.location { top: 94px; left: 28px; min-width: 220px; }
+.location small,.objective small,.inspect small { display: block; color: #a3b194; font-size: 8px; letter-spacing: 2px; }
+.location b,.objective b { display: block; font: 600 18px Rajdhani,sans-serif; letter-spacing: 1.5px; margin: 4px 0; }
+.location span,.objective span,.inspect span { color: #929e90; font-size: 8px; letter-spacing: 1px; }
+.objective { top: 94px; right: 28px; width: 245px; }
+.objective b { font-size: 20px; }
+.objective p { color: #c0c8bc; font-size: 10px; line-height: 1.6; margin: 5px 0 12px; }
+.progress { height: 2px; background: #465247; margin-bottom: 8px; }
+.progress i { display: block; width: 5%; height: 100%; background: #b7c8a4; }
+.hud { position: absolute; z-index: 3; inset: auto 0 0; height: 90px; padding: 0 28px 20px; display: flex; align-items: end; justify-content: space-between; background: linear-gradient(0deg,#050a09e8,transparent); }
+.radar { width: 48px; height: 48px; border: 1px solid #82917b; border-radius: 50%; background: #0c14108c; }
+.controls { color: #a6b0a2; font-size: 8px; letter-spacing: 1px; }
+.radiation { width: 130px; color: #aab4a5; font-size: 8px; letter-spacing: 1.5px; }
+.radiation b { display: block; color: #c5d5a5; font: 600 15px Rajdhani,sans-serif; margin: 3px 0; }
+.radiation i { display: block; height: 3px; background: #39453b; }
+.radiation i span { display: block; width: 18%; height: 100%; background: #a8c18c; }
+.intro { position: absolute; z-index: 5; inset: 0; display: grid; align-content: center; justify-items: center; background: radial-gradient(ellipse at center,#080e0c94,#080e0cd1); text-align: center; }
+.intro small { color: #a3b194; font-size: 8px; letter-spacing: 2px; }
+.intro h1 { margin: 7px 0 0; font: 700 clamp(46px,9vw,100px)/.95 Rajdhani,sans-serif; letter-spacing: 8px; color: #e0e8d8; }
+.intro p { color: #bac6b1; font-size: 10px; letter-spacing: 4px; margin: 18px 0 30px; }
+.intro button { border: 1px solid #c0cfb0; background: #152219bf; color: #e3eadc; padding: 14px 26px; font-size: 10px; letter-spacing: 2px; cursor: pointer; }
+.intro button:hover { background: #9eaf8d; color: #0a100c; }
+.intro span { color: #899686; font-size: 8px; letter-spacing: 1.4px; margin-top: 14px; }
+.crosshair { position: absolute; z-index: 2; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%,-50%); pointer-events: none; }
+.crosshair i:before,.crosshair i:after { content: ''; position: absolute; background: #dce5d3; }
+.crosshair i:before { width: 1px; height: 18px; left: 8px; }
+.crosshair i:after { height: 1px; width: 18px; top: 8px; }
+.inspect { position: absolute; z-index: 6; left: 50%; bottom: 112px; transform: translateX(-50%); width: min(390px,calc(100% - 32px)); padding: 20px; background: #070d0bf2; border: 1px solid #83927c; }
+.inspect h2 { font: 700 26px Rajdhani,sans-serif; letter-spacing: 2px; margin: 8px 0; }
+.inspect p { color: #c0c9bb; font-size: 11px; line-height: 1.7; }
+.inspect button { position: absolute; right: 12px; top: 8px; background: none; border: 0; color: #dce5d3; font-size: 24px; }
+.credit { position: absolute; z-index: 3; right: 10px; bottom: 5px; color: #d5ddcf; font-size: 7px; text-shadow: 0 1px 3px #000; }
+@media(max-width:650px) {
+  .shell { padding: 0; } .topbar { height: 64px; padding: 0 14px; } .signal { font-size: 7px; }
+  .location { top: 76px; left: 12px; min-width: 175px; padding: 9px 11px; }
+  .objective { top: auto; right: 12px; bottom: 105px; width: 190px; padding: 10px 12px; }
+  .objective p { font-size: 9px; } .hud { padding: 0 12px 18px; height: 76px; }
+  .controls { font-size: 7px; } .radiation { width: 90px; } .brand b { font-size: 16px; }
+  .mark { width: 32px; height: 32px; }
+}
