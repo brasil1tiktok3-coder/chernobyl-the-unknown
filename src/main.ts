@@ -18,6 +18,7 @@ root.innerHTML = `
     <div class="intro" id="intro"><small>CHERNOBYL EXCLUSION ZONE</small><h1>THE UNKNOWN</h1><p>THE SIGNAL IS STILL THERE.</p><button id="enter">ENTER THE ZONE</button><span>WASD + MOUSE ON PC · TOUCH CONTROLS ON MOBILE</span></div>
     <div class="mobile-controls" id="mobile-controls"><div class="stick" id="stick"><div class="stick-knob" id="stick-knob"></div></div><button class="interact-button" id="mobile-interact">E<br><small>INSPECT</small></button></div>
     <div class="inspect" id="inspect" hidden><button id="close">×</button><small>FIELD NOTE / LOCATION</small><h2 id="inspect-title"></h2><p id="inspect-description"></p><span id="inspect-coords"></span></div>
+    <aside class="shelter-label" id="shelter-label">EXPLORE THE ZONE</aside>
     <div class="credit">Map reference: © OpenStreetMap contributors · ODbL</div>
   </section>
 </main>`;
