@@ -55,3 +55,18 @@ body, button { font-family: 'IBM Plex Mono', monospace; }
   .controls { font-size: 7px; } .radiation { width: 90px; } .brand b { font-size: 16px; }
   .mark { width: 32px; height: 32px; }
 }
+
+/* Mobile touch controls */
+.mobile-controls { display: none; position: absolute; z-index: 8; inset: auto 0 24px; height: 150px; pointer-events: none; }
+.stick { position: absolute; left: 22px; bottom: 8px; width: 118px; height: 118px; border: 1px solid #c0cfb080; border-radius: 50%; background: #07100db8; backdrop-filter: blur(5px); pointer-events: auto; touch-action: none; }
+.stick:after { content: ''; position: absolute; inset: 20px; border: 1px dashed #b7c8a455; border-radius: 50%; }
+.stick-knob { position: absolute; z-index: 1; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #a9bb99d9; border: 1px solid #e0ead5; pointer-events: none; }
+.interact-button { position: absolute; right: 24px; bottom: 28px; width: 66px; height: 66px; border-radius: 50%; border: 1px solid #c0cfb0; background: #101b16df; color: #e3eadc; font-size: 19px; pointer-events: auto; touch-action: manipulation; }
+.interact-button small { font-size: 7px; letter-spacing: 1px; }
+@media (pointer: coarse), (max-width: 650px) {
+  .world-canvas { touch-action: none; }
+  .controls { display: none; }
+  .mobile-controls { }
+  .objective { bottom: 174px; }
+  .hud { height: 80px; }
+}
