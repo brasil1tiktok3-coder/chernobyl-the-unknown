@@ -90,7 +90,8 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
     markers.push(marker); scene.add(marker);
   });
 
-  let yaw = 0, pitch = 0, locked = false;
+  let yaw = 0, pitch = 0, locked = false, mobileActive = false;
+  let moveX = 0, moveY = 0;
   const keys = new Set<string>();
   const clock = new THREE.Clock();
   const resize = () => {
@@ -100,18 +101,78 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
   const observer = new ResizeObserver(resize); observer.observe(container); resize();
 
   const intro = container.querySelector<HTMLDivElement>('#intro');
+  const mobileControls = container.querySelector<HTMLDivElement>('#mobile-controls');
+  const stick = container.querySelector<HTMLDivElement>('#stick');
+  const knob = container.querySelector<HTMLDivElement>('#stick-knob');
+  const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   const lockPointer = () => renderer.domElement.requestPointerLock();
-  container.querySelector('#enter')?.addEventListener('click', lockPointer);
-  renderer.domElement.addEventListener('click', () => { if (!locked) lockPointer(); });
+  container.querySelector('#enter')?.addEventListener('click', () => {
+    if (isTouch) {
+      mobileActive = true;
+      if (intro) intro.style.display = 'none';
+      if (mobileControls) mobileControls.style.display = 'block';
+    } else {
+      lockPointer();
+    }
+  });
+  renderer.domElement.addEventListener('click', () => { if (!isTouch && !locked) lockPointer(); });
   document.addEventListener('pointerlockchange', () => {
     locked = document.pointerLockElement === renderer.domElement;
-    if (intro) intro.style.display = locked ? 'none' : 'grid';
+    if (!isTouch && intro) intro.style.display = locked ? 'none' : 'grid';
   });
   document.addEventListener('mousemove', event => {
     if (!locked) return;
     yaw -= event.movementX * 0.0022;
     pitch = THREE.MathUtils.clamp(pitch - event.movementY * 0.0018, -1.35, 1.35);
   });
+
+  let stickPointer: number | null = null;
+  const resetStick = () => {
+    moveX = 0; moveY = 0; stickPointer = null;
+    if (knob) knob.style.transform = 'translate(0px, 0px)';
+  };
+  stick?.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    stickPointer = event.pointerId;
+    stick.setPointerCapture(event.pointerId);
+    updateStick(event);
+  });
+  stick?.addEventListener('pointermove', event => {
+    if (event.pointerId === stickPointer) updateStick(event);
+  });
+  stick?.addEventListener('pointerup', event => {
+    if (event.pointerId === stickPointer) resetStick();
+  });
+  stick?.addEventListener('pointercancel', resetStick);
+  function updateStick(event: PointerEvent) {
+    if (!stick || !knob) return;
+    const rect = stick.getBoundingClientRect();
+    const radius = rect.width * 0.34;
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    const length = Math.hypot(dx, dy) || 1;
+    const scale = Math.min(1, radius / length);
+    const x = dx * scale, y = dy * scale;
+    moveX = x / radius; moveY = y / radius;
+    knob.style.transform = `translate(${x}px, ${y}px)`;
+  }
+  let lookPointer: number | null = null, lastTouchX = 0, lastTouchY = 0;
+  renderer.domElement.addEventListener('pointerdown', event => {
+    if (!isTouch || !mobileActive || event.pointerType !== 'touch') return;
+    lookPointer = event.pointerId; lastTouchX = event.clientX; lastTouchY = event.clientY;
+    renderer.domElement.setPointerCapture(event.pointerId);
+  });
+  renderer.domElement.addEventListener('pointermove', event => {
+    if (event.pointerId !== lookPointer) return;
+    const dx = event.clientX - lastTouchX, dy = event.clientY - lastTouchY;
+    lastTouchX = event.clientX; lastTouchY = event.clientY;
+    yaw -= dx * 0.006;
+    pitch = THREE.MathUtils.clamp(pitch - dy * 0.005, -1.25, 1.25);
+  });
+  const stopLook = (event: PointerEvent) => { if (event.pointerId === lookPointer) lookPointer = null; };
+  renderer.domElement.addEventListener('pointerup', stopLook);
+  renderer.domElement.addEventListener('pointercancel', stopLook);
+  container.querySelector('#mobile-interact')?.addEventListener('click', inspectNearest);
   document.addEventListener('keydown', event => {
     keys.add(event.code);
     if (event.code === 'KeyE') inspectNearest();
@@ -131,7 +192,7 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
       marker.position.y = 2.5 + Math.sin(clock.elapsedTime * 1.4 + i) * 0.35;
     });
     camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
-    if (locked) {
+    if (locked || mobileActive) {
       const speed = keys.has('ShiftLeft') ? 18 : 8;
       const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -140,6 +201,10 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
       if (keys.has('KeyS')) direction.sub(forward);
       if (keys.has('KeyD')) direction.add(right);
       if (keys.has('KeyA')) direction.sub(right);
+      if (mobileActive) {
+        direction.addScaledVector(forward, -moveY);
+        direction.addScaledVector(right, moveX);
+      }
       if (direction.lengthSq()) camera.position.add(direction.normalize().multiplyScalar(speed * delta));
       camera.position.y = 2.2;
       const nearest = places.map(place => ({ place, distance: camera.position.distanceTo(place.position) })).sort((a,b) => a.distance - b.distance)[0];
