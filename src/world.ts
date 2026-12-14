@@ -258,7 +258,7 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
       if (direction.lengthSq()) camera.position.add(direction.normalize().multiplyScalar(speed * delta));
       if (insideShelter) {
         camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3.2, 3.2);
-        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3.2, 3.2);
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z, 1.8, 8.2);
         camera.position.y = 1.65;
       } else {
         camera.position.y = 2.2;
