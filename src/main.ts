@@ -15,7 +15,8 @@ root.innerHTML = `
     <aside class="location"><small>CURRENT SECTOR</small><b id="sector-name">PRYPIAT OUTSKIRTS</b><span id="sector-coords">51.4045° N / 30.0542° E</span></aside>
     <aside class="objective"><small>ACTIVE OBJECTIVE</small><b>THE LAST SIGNAL</b><p>Find the source of the repeating transmission.</p><div class="progress"><i></i></div><span>INVESTIGATION · 0 / 3 CLUES</span></aside>
     <footer class="hud"><div class="radar"><i></i></div><div class="controls">W A S D&nbsp; MOVE&nbsp;&nbsp; MOUSE&nbsp; LOOK&nbsp;&nbsp; E&nbsp; INSPECT</div><div class="radiation">RADIATION <b>LOW</b><i><span></span></i></div></footer>
-    <div class="intro" id="intro"><small>CHERNOBYL EXCLUSION ZONE</small><h1>THE UNKNOWN</h1><p>THE SIGNAL IS STILL THERE.</p><button id="enter">ENTER THE ZONE</button><span>CLICK TO BEGIN · WASD TO MOVE · MOUSE TO LOOK</span></div>
+    <div class="intro" id="intro"><small>CHERNOBYL EXCLUSION ZONE</small><h1>THE UNKNOWN</h1><p>THE SIGNAL IS STILL THERE.</p><button id="enter">ENTER THE ZONE</button><span>WASD + MOUSE ON PC · TOUCH CONTROLS ON MOBILE</span></div>
+    <div class="mobile-controls" id="mobile-controls"><div class="stick" id="stick"><div class="stick-knob" id="stick-knob"></div></div><button class="interact-button" id="mobile-interact">E<br><small>INSPECT</small></button></div>
     <div class="inspect" id="inspect" hidden><button id="close">×</button><small>FIELD NOTE / LOCATION</small><h2 id="inspect-title"></h2><p id="inspect-description"></p><span id="inspect-coords"></span></div>
     <div class="credit">Map reference: © OpenStreetMap contributors · ODbL</div>
   </section>
