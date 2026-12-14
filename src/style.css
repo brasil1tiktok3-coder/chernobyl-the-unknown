@@ -70,3 +70,22 @@ body, button { font-family: 'IBM Plex Mono', monospace; }
   .objective { bottom: 174px; }
   .hud { height: 80px; }
 }
+
+/* Fix compact objective panel on portrait mobile screens */
+@media (max-width: 650px), (pointer: coarse) {
+  #viewport > .objective {
+    top: auto !important;
+    right: 12px;
+    bottom: 174px !important;
+    left: auto;
+    width: min(190px, calc(100% - 24px));
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 132px;
+    overflow: hidden;
+    align-self: auto;
+  }
+  #viewport > .objective p {
+    margin: 4px 0 8px;
+  }
+}
