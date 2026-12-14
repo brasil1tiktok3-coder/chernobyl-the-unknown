@@ -1,0 +1,152 @@
+import * as THREE from 'three';
+
+type Place = { name: string; description: string; coords: string; position: THREE.Vector3 };
+type Callbacks = {
+  onSectorChange: (name: string, coords: string) => void;
+  onInspect: (place: Place) => void;
+};
+
+const places: Place[] = [
+  { name: 'PRYPIAT', description: 'Abandoned residential city. The first transmission was traced to this sector. Search for traces of the last radio operator.', coords: '51.4045° N / 30.0542° E', position: new THREE.Vector3(0, 0, -18) },
+  { name: 'CHORNOBYL NPP', description: 'The power plant complex. This landmark will be reconstructed using verified open geographic data.', coords: '51.3890° N / 30.0990° E', position: new THREE.Vector3(65, 0, -105) },
+  { name: 'RED FOREST', description: 'Forest sector west of the plant. Environmental hazards and radiation gameplay are planned for a later milestone.', coords: '51.3890° N / 30.0000° E', position: new THREE.Vector3(-65, 0, -80) },
+  { name: 'KOPACHI', description: 'Former village near the plant. This area will become explorable after the geographic data pipeline is validated.', coords: '51.3750° N / 30.1300° E', position: new THREE.Vector3(105, 0, -65) },
+  { name: 'DUGA', description: 'Over-the-horizon radar installation and a major destination for a future expedition.', coords: '51.3050° N / 30.0600° E', position: new THREE.Vector3(10, 0, 105) }
+];
+
+export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x89938c);
+  scene.fog = new THREE.FogExp2(0x89938c, 0.0085);
+
+  const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 1200);
+  camera.position.set(0, 2.2, 8);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  container.prepend(renderer.domElement);
+  renderer.domElement.className = 'world-canvas';
+
+  scene.add(new THREE.HemisphereLight(0xc9d5cf, 0x30372e, 2));
+  const sun = new THREE.DirectionalLight(0xffe6c2, 2);
+  sun.position.set(-80, 120, 45);
+  scene.add(sun);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x59644b, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.08;
+  scene.add(ground);
+
+  const seeded = (seed: number) => () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  const rand = seeded(4421);
+  const forest = new THREE.Group();
+  const trunkGeo = new THREE.CylinderGeometry(0.13, 0.2, 2.8, 5);
+  const crownGeo = new THREE.ConeGeometry(1.35, 4.8, 6);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x39362b });
+  const crownMats = [0x293d31, 0x40513a, 0x596047].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+  for (let i = 0; i < 520; i++) {
+    const x = (rand() - 0.5) * 780, z = (rand() - 0.5) * 780;
+    if (Math.abs(x) < 38 && Math.abs(z) < 45) continue;
+    const h = 0.65 + rand() * 0.8;
+    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+    trunk.position.set(x, 1.4 * h, z); trunk.scale.setScalar(h);
+    const crown = new THREE.Mesh(crownGeo, crownMats[Math.floor(rand() * crownMats.length)]);
+    crown.position.set(x, 4.1 * h, z); crown.scale.setScalar(h);
+    forest.add(trunk, crown);
+  }
+  scene.add(forest);
+
+  const buildings = new THREE.Group();
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x77796f, roughness: 0.95 });
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0x303b36, roughness: 1 });
+  for (let i = 0; i < 22; i++) {
+    const x = (rand() - 0.5) * 58, z = -18 + (rand() - 0.5) * 68;
+    const width = 5 + rand() * 7, depth = 5 + rand() * 8, floors = 2 + Math.floor(rand() * 7);
+    const building = new THREE.Mesh(new THREE.BoxGeometry(width, floors * 2.4, depth), concrete);
+    building.position.set(x, floors * 1.2, z); buildings.add(building);
+    for (let floor = 0; floor < floors; floor++) for (let w = 0; w < Math.max(1, Math.floor(width / 1.8)); w++) {
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.8, 0.06), windowMat);
+      pane.position.set(x - width / 2 + 1 + w * 1.5, 1.4 + floor * 2.4, z + depth / 2 + 0.04);
+      buildings.add(pane);
+    }
+  }
+  scene.add(buildings);
+
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x424640, roughness: 1 });
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(11, 150), roadMat);
+  road.rotation.x = -Math.PI / 2; road.position.set(0, 0.03, -42); scene.add(road);
+  const crossRoad = new THREE.Mesh(new THREE.PlaneGeometry(110, 8), roadMat);
+  crossRoad.rotation.x = -Math.PI / 2; crossRoad.position.set(0, 0.035, -16); scene.add(crossRoad);
+
+  const markers: THREE.Mesh[] = [];
+  places.forEach((place, index) => {
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(1.15), new THREE.MeshStandardMaterial({
+      color: index === 0 ? 0xb7c8a4 : 0x9aab9a, emissive: index === 0 ? 0x34472b : 0x18251e
+    }));
+    marker.position.copy(place.position).add(new THREE.Vector3(0, 2.5, 0));
+    markers.push(marker); scene.add(marker);
+  });
+
+  let yaw = 0, pitch = 0, locked = false;
+  const keys = new Set<string>();
+  const clock = new THREE.Clock();
+  const resize = () => {
+    const w = container.clientWidth, h = container.clientHeight;
+    camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix(); renderer.setSize(w, h);
+  };
+  const observer = new ResizeObserver(resize); observer.observe(container); resize();
+
+  const intro = container.querySelector<HTMLDivElement>('#intro');
+  const lockPointer = () => renderer.domElement.requestPointerLock();
+  container.querySelector('#enter')?.addEventListener('click', lockPointer);
+  renderer.domElement.addEventListener('click', () => { if (!locked) lockPointer(); });
+  document.addEventListener('pointerlockchange', () => {
+    locked = document.pointerLockElement === renderer.domElement;
+    if (intro) intro.style.display = locked ? 'none' : 'grid';
+  });
+  document.addEventListener('mousemove', event => {
+    if (!locked) return;
+    yaw -= event.movementX * 0.0022;
+    pitch = THREE.MathUtils.clamp(pitch - event.movementY * 0.0018, -1.35, 1.35);
+  });
+  document.addEventListener('keydown', event => {
+    keys.add(event.code);
+    if (event.code === 'KeyE') inspectNearest();
+  });
+  document.addEventListener('keyup', event => keys.delete(event.code));
+
+  function inspectNearest() {
+    const nearest = places.map(place => ({ place, distance: camera.position.distanceTo(place.position) })).sort((a,b) => a.distance - b.distance)[0];
+    if (nearest && nearest.distance < 24) callbacks.onInspect(nearest.place);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const delta = Math.min(clock.getDelta(), 0.05);
+    markers.forEach((marker, i) => {
+      marker.rotation.y += delta * 0.5;
+      marker.position.y = 2.5 + Math.sin(clock.elapsedTime * 1.4 + i) * 0.35;
+    });
+    camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
+    if (locked) {
+      const speed = keys.has('ShiftLeft') ? 18 : 8;
+      const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const direction = new THREE.Vector3();
+      if (keys.has('KeyW')) direction.add(forward);
+      if (keys.has('KeyS')) direction.sub(forward);
+      if (keys.has('KeyD')) direction.add(right);
+      if (keys.has('KeyA')) direction.sub(right);
+      if (direction.lengthSq()) camera.position.add(direction.normalize().multiplyScalar(speed * delta));
+      camera.position.y = 2.2;
+      const nearest = places.map(place => ({ place, distance: camera.position.distanceTo(place.position) })).sort((a,b) => a.distance - b.distance)[0];
+      if (nearest) callbacks.onSectorChange(nearest.place.name, nearest.place.coords);
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+  return () => { observer.disconnect(); renderer.dispose(); };
+}
