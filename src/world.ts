@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getShelterAction } from './shelter';
 
 type Place = { name: string; description: string; coords: string; position: THREE.Vector3 };
 type Callbacks = {
@@ -110,7 +111,13 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
   const storage = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.8,0.8), new THREE.MeshStandardMaterial({ color: 0x3e493e }));
   storage.position.set(2,0.4,1.5); furniture.add(storage);
   scene.add(shelter);
-  const savedShelter = (() => { try { return JSON.parse(localStorage.getItem('ctu-shelter-v1') || '{}'); } catch { return {}; } })();
+  type ShelterProgress = { bedMoved?: boolean; storageMoved?: boolean; visits?: number };
+  let savedShelter: ShelterProgress = (() => {
+    try {
+      const data: unknown = JSON.parse(localStorage.getItem('ctu-shelter-v1') || '{}');
+      return data && typeof data === 'object' ? data as ShelterProgress : {};
+    } catch { return {}; }
+  })();
   if (savedShelter.bedMoved) bed.position.set(-1,0,-1);
   if (savedShelter.storageMoved) storage.position.set(1.5,0.4,1.2);
   let insideShelter = false;
@@ -154,6 +161,7 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
   renderer.domElement.addEventListener('click', () => { if (!isTouch && !locked) lockPointer(); });
   document.addEventListener('pointerlockchange', () => {
     locked = document.pointerLockElement === renderer.domElement;
+    if (!locked) keys.clear();
     if (!isTouch && intro) intro.style.display = locked ? 'none' : 'grid';
   });
   document.addEventListener('mousemove', event => {
@@ -211,23 +219,33 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
   container.querySelector('#mobile-interact')?.addEventListener('click', inspectNearest);
   document.addEventListener('keydown', event => {
     keys.add(event.code);
-    if (event.code === 'KeyE') inspectNearest();
+    if (event.code === 'KeyE' && !event.repeat && (locked || mobileActive)) inspectNearest();
   });
   document.addEventListener('keyup', event => keys.delete(event.code));
+  window.addEventListener('blur', () => keys.clear());
 
   function inspectNearest() {
-    if (insideShelter) {
-      const data = { ...savedShelter, visits: (savedShelter.visits || 0) + 1 };
-      localStorage.setItem('ctu-shelter-v1', JSON.stringify(data));
-      setShelterLabel('SHELTER SAVED · E TO LEAVE');
+    if (!locked && !mobileActive) return;
+    const doorPoint = new THREE.Vector3(0, 2.2, 9);
+    const action = getShelterAction(insideShelter, camera.position.distanceTo(doorPoint));
+    if (action === 'leave') {
+      insideShelter = false;
+      camera.position.set(0, 2.2, 10.5);
+      yaw = Math.PI; pitch = 0;
       return;
     }
-    const doorPoint = new THREE.Vector3(0,0,9);
-    if (camera.position.distanceTo(doorPoint) < 6) {
+    if (action === 'enter') {
       insideShelter = true;
-      camera.position.set(0,1.65,7.2);
+      camera.position.set(0, 1.65, 7.2);
       yaw = 0; pitch = 0;
-      setShelterLabel('SAFEHOUSE · E TO SAVE / LEAVE');
+      const visits = typeof savedShelter.visits === 'number' && Number.isFinite(savedShelter.visits)
+        ? savedShelter.visits : 0;
+      savedShelter = { ...savedShelter, visits: visits + 1 };
+      try {
+        localStorage.setItem('ctu-shelter-v1', JSON.stringify(savedShelter));
+      } catch {
+        // The shelter remains usable when browser storage is unavailable.
+      }
       return;
     }
     const nearest = places.map(place => ({ place, distance: camera.position.distanceTo(place.position) })).sort((a,b) => a.distance - b.distance)[0];
@@ -263,8 +281,8 @@ export function startWorld(container: HTMLDivElement, callbacks: Callbacks) {
       } else {
         camera.position.y = 2.2;
       }
-      const nearDoor = !insideShelter && camera.position.distanceTo(new THREE.Vector3(0,0,9)) < 6;
-      setShelterLabel(insideShelter ? 'SAFEHOUSE · E TO SAVE / LEAVE' : nearDoor ? 'ABANDONED APARTMENT · PRESS E TO ENTER' : 'EXPLORE THE ZONE');
+      const nearDoor = getShelterAction(insideShelter, camera.position.distanceTo(new THREE.Vector3(0, 2.2, 9))) === 'enter';
+      setShelterLabel(insideShelter ? 'SAFEHOUSE · E TO LEAVE' : nearDoor ? 'ABANDONED APARTMENT · PRESS E TO ENTER' : 'EXPLORE THE ZONE');
       const nearest = places.map(place => ({ place, distance: camera.position.distanceTo(place.position) })).sort((a,b) => a.distance - b.distance)[0];
       if (nearest) callbacks.onSectorChange(nearest.place.name, nearest.place.coords);
     }

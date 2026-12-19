@@ -17,6 +17,12 @@ npm install
 npm run dev
 ```
 
+Run the interaction tests and production build with
+```bash
+npm test
+npm run build
+```
+
 ## Download OSM data
 ```bash
 npm run fetch:osm
@@ -27,7 +33,7 @@ The script downloads a development-area extract from a public Overpass API insta
 - WASD: move
 - Mouse: look (click the scene to capture pointer)
 - Shift: sprint
-- E: inspect nearby landmark
+- E: inspect a nearby landmark or enter and leave the shelter
 - Esc: release pointer
 
 ## Attribution
